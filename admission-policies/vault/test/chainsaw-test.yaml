@@ -156,7 +156,8 @@ spec:
                 (length(volumes[?name=='vault-aws-roles' && emptyDir.medium=='Memory'])): 1
                 initContainers:
                   - name: vault-credentials-agent-aws
-                    image: quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.6
+                    image: quay.io/utilitywarehouse/vault-kube-cloud-credentials:master
+                    imagePullPolicy: Always
                     restartPolicy: Always
                     startupProbe:
                       httpGet:
@@ -169,7 +170,7 @@ spec:
                         value: ":8499"
                       - name: VKCC_AWS_CREDENTIALS_DIR
                         value: "/etc/aws"
-                      - name: VKCC_DISABLE_HTTP
+                      - name: VKCC_AWS_IMDS
                         value: "true"
                       - name: VAULT_CAURL
                         value: "http://vault-ca-cert.sys-vault:8100"

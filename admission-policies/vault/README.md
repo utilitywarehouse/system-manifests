@@ -82,16 +82,16 @@ Notes:
   `gcp-service-account`, `gcp-token-scopes`, `default-sts-ttl`,
   `default-gcp-key-ttl`, etc.) are read by the vkcc operator to create the
   underlying Vault role or static account.
-- `aws-credentials: "sts-profile"` is a separate, opt-in policy. It disables
-  the sidecar HTTP endpoint, publishes one profile per role into a shared
-  memory volume, and sets `AWS_CONFIG_FILE` and `AWS_SDK_LOAD_CONFIG=1` on the
-  workload and init containers. The latter is required by AWS SDK for Go v1
-  to read the config file; other SDKs ignore it. SDKs use the `default`
-  profile when `AWS_PROFILE` is unset; set it only to choose another profile.
-  It requires a VKCC image with multi-role
-  profile support. Its startup probe holds the following init containers until
-  the first profiles are ready; fail-open pods skip the probe and may start
-  them before profiles exist.
+- `aws-credentials: "sts-profile"` is a separate, opt-in policy. It enables
+  IMDS mode, disables the credentials HTTP endpoint, writes a shared config
+  with one profile per role, and sets `AWS_CONFIG_FILE` and
+  `AWS_SDK_LOAD_CONFIG=1` on the workload and init containers. The latter is
+  required by AWS SDK for Go v1 to read the config file; other SDKs ignore it.
+  SDKs use the `default` profile when `AWS_PROFILE` is unset; set it only to
+  choose another profile. It requires a VKCC image with IMDS support. Its
+  startup probe holds the following init containers until the first profiles
+  are ready; fail-open pods skip the probe and may start them before profiles
+  exist.
 - Do not combine `sts-profile` with `uw.systems/kyverno-inject-sidecar-request`;
   the legacy labels are handled by the existing policies and would inject a
   second AWS sidecar.
