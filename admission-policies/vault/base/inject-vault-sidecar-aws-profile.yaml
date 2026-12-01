@@ -1,4 +1,4 @@
-# Inject Sidecar - AWS (profile credentials)
+# Inject Sidecar - AWS (IMDS credentials)
 
 apiVersion: admissionregistration.k8s.io/v1
 kind: MutatingAdmissionPolicy
@@ -55,13 +55,14 @@ spec:
               initContainers: [
                   Object.spec.initContainers{
                     name: "vault-credentials-agent-aws",
-                    image: "quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.6",
+                    image: "quay.io/utilitywarehouse/vault-kube-cloud-credentials:master",
+                    imagePullPolicy: "Always",
                     restartPolicy: "Always",
                     env: [
                       Object.spec.initContainers.env{ name: "VKCC_VAULT_ROLE", value: variables.vault_role },
                       Object.spec.initContainers.env{ name: "VKCC_OPERATIONAL_ADDRESS", value: ":8499" },
                       Object.spec.initContainers.env{ name: "VKCC_AWS_CREDENTIALS_DIR", value: "/etc/aws" },
-                      Object.spec.initContainers.env{ name: "VKCC_DISABLE_HTTP", value: "true" },
+                      Object.spec.initContainers.env{ name: "VKCC_AWS_IMDS", value: "true" },
                       Object.spec.initContainers.env{ name: "VAULT_CAURL", value: "http://vault-ca-cert.sys-vault:8100" },
                       Object.spec.initContainers.env{ name: "VAULT_ADDR", value: "https://vault.sys-vault:8200" }
                     ],
