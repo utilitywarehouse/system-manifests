@@ -55,7 +55,7 @@ spec:
               initContainers: [
                   Object.spec.initContainers{
                     name: "vault-credentials-agent-aws",
-                    image: "quay.io/utilitywarehouse/vault-kube-cloud-credentials:master",
+                    image: "quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.7",
                     imagePullPolicy: "Always",
                     restartPolicy: "Always",
                     env: [
