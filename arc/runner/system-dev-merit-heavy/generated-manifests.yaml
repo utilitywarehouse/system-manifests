@@ -2,16 +2,16 @@
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: system-dev-merit-test-gha-rs-kube-mode
+  name: system-dev-merit-heavy-gha-rs-kube-mode
   namespace: sys-actions
   labels:
     helm.sh/chart: gha-rs-0.15.1
-    app.kubernetes.io/name: system-dev-merit-test
-    app.kubernetes.io/instance: system-dev-merit-test
+    app.kubernetes.io/name: system-dev-merit-heavy
+    app.kubernetes.io/instance: system-dev-merit-heavy
     app.kubernetes.io/version: "0.15.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: gha-rs
-    actions.github.com/scale-set-name: system-dev-merit-test
+    actions.github.com/scale-set-name: system-dev-merit-heavy
     actions.github.com/scale-set-namespace: sys-actions
 ---
 # Source: gha-runner-scale-set/templates/kube_mode_role.yaml
@@ -19,16 +19,16 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: system-dev-merit-test-gha-rs-kube-mode
+  name: system-dev-merit-heavy-gha-rs-kube-mode
   namespace: sys-actions
   labels:
     helm.sh/chart: gha-rs-0.15.1
-    app.kubernetes.io/name: system-dev-merit-test
-    app.kubernetes.io/instance: system-dev-merit-test
+    app.kubernetes.io/name: system-dev-merit-heavy
+    app.kubernetes.io/instance: system-dev-merit-heavy
     app.kubernetes.io/version: "0.15.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: gha-rs
-    actions.github.com/scale-set-name: system-dev-merit-test
+    actions.github.com/scale-set-name: system-dev-merit-heavy
     actions.github.com/scale-set-namespace: sys-actions
   annotations:
 rules:
@@ -52,16 +52,16 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: system-dev-merit-test-gha-rs-manager
+  name: system-dev-merit-heavy-gha-rs-manager
   namespace: sys-actions
   labels:
     helm.sh/chart: gha-rs-0.15.1
-    app.kubernetes.io/name: system-dev-merit-test
-    app.kubernetes.io/instance: system-dev-merit-test
+    app.kubernetes.io/name: system-dev-merit-heavy
+    app.kubernetes.io/instance: system-dev-merit-heavy
     app.kubernetes.io/version: "0.15.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: gha-rs
-    actions.github.com/scale-set-name: system-dev-merit-test
+    actions.github.com/scale-set-name: system-dev-merit-heavy
     actions.github.com/scale-set-namespace: sys-actions
     app.kubernetes.io/component: manager-role
   annotations:
@@ -127,48 +127,48 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: system-dev-merit-test-gha-rs-kube-mode
+  name: system-dev-merit-heavy-gha-rs-kube-mode
   namespace: sys-actions
   labels:
     helm.sh/chart: gha-rs-0.15.1
-    app.kubernetes.io/name: system-dev-merit-test
-    app.kubernetes.io/instance: system-dev-merit-test
+    app.kubernetes.io/name: system-dev-merit-heavy
+    app.kubernetes.io/instance: system-dev-merit-heavy
     app.kubernetes.io/version: "0.15.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: gha-rs
-    actions.github.com/scale-set-name: system-dev-merit-test
+    actions.github.com/scale-set-name: system-dev-merit-heavy
     actions.github.com/scale-set-namespace: sys-actions
   annotations:
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: system-dev-merit-test-gha-rs-kube-mode
+  name: system-dev-merit-heavy-gha-rs-kube-mode
 subjects:
   - kind: ServiceAccount
-    name: system-dev-merit-test-gha-rs-kube-mode
+    name: system-dev-merit-heavy-gha-rs-kube-mode
     namespace: sys-actions
 ---
 # Source: gha-runner-scale-set/templates/manager_role_binding.yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: system-dev-merit-test-gha-rs-manager
+  name: system-dev-merit-heavy-gha-rs-manager
   namespace: sys-actions
   labels:
     helm.sh/chart: gha-rs-0.15.1
-    app.kubernetes.io/name: system-dev-merit-test
-    app.kubernetes.io/instance: system-dev-merit-test
+    app.kubernetes.io/name: system-dev-merit-heavy
+    app.kubernetes.io/instance: system-dev-merit-heavy
     app.kubernetes.io/version: "0.15.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: gha-rs
-    actions.github.com/scale-set-name: system-dev-merit-test
+    actions.github.com/scale-set-name: system-dev-merit-heavy
     actions.github.com/scale-set-namespace: sys-actions
     app.kubernetes.io/component: manager-role-binding
   annotations:
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: system-dev-merit-test-gha-rs-manager
+  name: system-dev-merit-heavy-gha-rs-manager
 subjects:
   - kind: ServiceAccount
     name: arc-gha-rs-controller
@@ -178,29 +178,29 @@ subjects:
 apiVersion: actions.github.com/v1alpha1
 kind: AutoscalingRunnerSet
 metadata:
-  name: system-dev-merit-test
+  name: system-dev-merit-heavy
   namespace: sys-actions
   labels:
     app.kubernetes.io/component: "autoscaling-runner-set"
     helm.sh/chart: gha-rs-0.15.1
-    app.kubernetes.io/name: system-dev-merit-test
-    app.kubernetes.io/instance: system-dev-merit-test
+    app.kubernetes.io/name: system-dev-merit-heavy
+    app.kubernetes.io/instance: system-dev-merit-heavy
     app.kubernetes.io/version: "0.15.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: gha-rs
-    actions.github.com/scale-set-name: system-dev-merit-test
+    actions.github.com/scale-set-name: system-dev-merit-heavy
     actions.github.com/scale-set-namespace: sys-actions
   annotations:
-    actions.github.com/values-hash: a258abfdc8ed8780b01c837f16440b4477d278c4dddb63bfc1987e7a9bb46fe
-    actions.github.com/cleanup-manager-role-binding: system-dev-merit-test-gha-rs-manager
-    actions.github.com/cleanup-manager-role-name: system-dev-merit-test-gha-rs-manager
-    actions.github.com/cleanup-kubernetes-mode-role-binding-name: system-dev-merit-test-gha-rs-kube-mode
-    actions.github.com/cleanup-kubernetes-mode-role-name: system-dev-merit-test-gha-rs-kube-mode
-    actions.github.com/cleanup-kubernetes-mode-service-account-name: system-dev-merit-test-gha-rs-kube-mode
+    actions.github.com/values-hash: ba37d837f4c1df2129783413ee3c8660f7326f7520ccb141ade95fb3a706061
+    actions.github.com/cleanup-manager-role-binding: system-dev-merit-heavy-gha-rs-manager
+    actions.github.com/cleanup-manager-role-name: system-dev-merit-heavy-gha-rs-manager
+    actions.github.com/cleanup-kubernetes-mode-role-binding-name: system-dev-merit-heavy-gha-rs-kube-mode
+    actions.github.com/cleanup-kubernetes-mode-role-name: system-dev-merit-heavy-gha-rs-kube-mode
+    actions.github.com/cleanup-kubernetes-mode-service-account-name: system-dev-merit-heavy-gha-rs-kube-mode
 spec:
   githubConfigUrl: https://github.com/utilitywarehouse
   githubConfigSecret: arc-auth
-  runnerScaleSetName: system-dev-merit-test
+  runnerScaleSetName: system-dev-merit-heavy
   maxRunners: 3
   minRunners: 0
   listenerTemplate:
@@ -405,7 +405,7 @@ spec:
         - effect: NoSchedule
           key: node.uw.systems/with-stepsecurity-harden-runner
       restartPolicy: Never
-      serviceAccountName: system-dev-merit-test-gha-rs-kube-mode
+      serviceAccountName: system-dev-merit-heavy-gha-rs-kube-mode
       containers:
         - name: runner
           command:

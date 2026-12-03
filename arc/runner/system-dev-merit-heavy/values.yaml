@@ -1,6 +1,6 @@
-runnerScaleSetName: system-dev-merit-test
+runnerScaleSetName: system-dev-merit-heavy
 
-# heavy test jobs; few at once so each gets enough CPU
+# CPU-heavy jobs; few at once so each gets enough CPU
 minRunners: 0
 maxRunners: 3
 
