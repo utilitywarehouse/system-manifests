@@ -1,6 +1,7 @@
 runnerScaleSetName: system-dev-merit
 
 # shares the node's 15-volume limit with system-dev-merit-test
+minRunners: 2
 maxRunners: 12
 
 listenerTemplate:

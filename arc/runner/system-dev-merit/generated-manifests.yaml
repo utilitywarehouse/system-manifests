@@ -191,7 +191,7 @@ metadata:
     actions.github.com/scale-set-name: system-dev-merit
     actions.github.com/scale-set-namespace: sys-actions
   annotations:
-    actions.github.com/values-hash: f686f7d104ac5ea9aef88a666ea0f0cf3a8fe969c1053cb92ed6f3ca6989b99
+    actions.github.com/values-hash: 1092178bac91de016969ccca2a7ce1dfeb2c7e2c21a3b13291217120df96872
     actions.github.com/cleanup-manager-role-binding: system-dev-merit-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: system-dev-merit-gha-rs-manager
     actions.github.com/cleanup-kubernetes-mode-role-binding-name: system-dev-merit-gha-rs-kube-mode
@@ -202,7 +202,7 @@ spec:
   githubConfigSecret: arc-auth
   runnerScaleSetName: system-dev-merit
   maxRunners: 12
-  minRunners: 5
+  minRunners: 2
   listenerTemplate:
     metadata:
       annotations:
