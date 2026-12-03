@@ -1,5 +1,8 @@
 runnerScaleSetName: system-dev-merit
 
+# shares the node's 15-volume limit with system-dev-merit-heavy
+maxRunners: 12
+
 listenerTemplate:
   spec:
     nodeSelector:
