@@ -26,7 +26,7 @@ controller:
 runner-image-version:
 	@sed -i "s|^FROM ghcr.io/actions/actions-runner:.*|FROM ghcr.io/actions/actions-runner:$(RUNNER_UPSTREAM_VERSION)|" Dockerfile; \
 	sed -i "s/^\(\s*version: \).*/\1$(UW_RUNNER_IMAGE_VERSION)/" ../.github/workflows/build-arc.yaml; \
-	sed -i "s|quay.io/utilitywarehouse/actions-runner:.*|quay.io/utilitywarehouse/actions-runner:$(UW_RUNNER_IMAGE_VERSION)|" runner/system-dev-merit/values.yaml runner/system-prod-merit/values.yaml; \
+	sed -i "s|quay.io/utilitywarehouse/actions-runner:.*|quay.io/utilitywarehouse/actions-runner:$(UW_RUNNER_IMAGE_VERSION)|" runner/system-dev-merit/values.yaml runner/system-dev-merit-test/values.yaml runner/system-prod-merit/values.yaml; \
 	echo "UW_RUNNER_IMAGE_VERSION=$(UW_RUNNER_IMAGE_VERSION)"
 
 .PHONY: runners
@@ -43,6 +43,13 @@ runners: runner-image-version
 		> runner/$(RUNNER)/generated-manifests.yaml
 
 	$(eval RUNNER=system-dev-merit)
+	helm template \
+		oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set --version $(VERSION) \
+		--namespace $(NAMESPACE) \
+		--values runner/common-values.yaml --values runner/$(RUNNER)/values.yaml | yq 'select(.Pulled == null) | del(.metadata.finalizers)' \
+		> runner/$(RUNNER)/generated-manifests.yaml
+
+	$(eval RUNNER=system-dev-merit-test)
 	helm template \
 		oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set --version $(VERSION) \
 		--namespace $(NAMESPACE) \
