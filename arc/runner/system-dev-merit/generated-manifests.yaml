@@ -191,7 +191,7 @@ metadata:
     actions.github.com/scale-set-name: system-dev-merit
     actions.github.com/scale-set-namespace: sys-actions
   annotations:
-    actions.github.com/values-hash: f686f7d104ac5ea9aef88a666ea0f0cf3a8fe969c1053cb92ed6f3ca6989b99
+    actions.github.com/values-hash: bedb6c977e5be389bf80c6dd4952e82e540ac4aa0d5f0bb91305d80266a606a
     actions.github.com/cleanup-manager-role-binding: system-dev-merit-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: system-dev-merit-gha-rs-manager
     actions.github.com/cleanup-kubernetes-mode-role-binding-name: system-dev-merit-gha-rs-kube-mode
@@ -201,7 +201,7 @@ spec:
   githubConfigUrl: https://github.com/utilitywarehouse
   githubConfigSecret: arc-auth
   runnerScaleSetName: system-dev-merit
-  maxRunners: 12
+  maxRunners: 15
   minRunners: 5
   listenerTemplate:
     metadata:

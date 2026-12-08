@@ -1,7 +1,7 @@
 runnerScaleSetName: system-dev-merit
 
-# shares the node's 15-volume limit with system-dev-merit-heavy
-maxRunners: 12
+# 15 across three dedicated nodes (45 volume slots); system-dev-merit-heavy adds up to 3
+maxRunners: 15
 
 listenerTemplate:
   spec:
