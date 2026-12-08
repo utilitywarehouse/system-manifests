@@ -40,7 +40,7 @@ rules:
     resources: [parsedefinitions, scancompletionhooks, scans, scantypes, scheduledscans]
     verbs: ["*"]
   - apiGroups: ["gateway.networking.k8s.io"]
-    resources: [backendtlspolicies, gateways, grpcroutes, httproutes, referencegrants]
+    resources: [backendtlspolicies, gateways, grpcroutes, httproutes, listenersets, referencegrants, tcproutes, tlsroutes, udproutes]
     verbs: ["*"]
   - apiGroups: ["hub.traefik.io"]
     resources: [aiservices, apiaccesses, apiauths, apibundles, apicatalogitems, apiplans, apiportalauths, apiportals, apiratelimits, apis, apiversions, managedapplications, managedsubscriptions]

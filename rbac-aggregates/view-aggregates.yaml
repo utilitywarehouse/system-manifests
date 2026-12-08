@@ -64,7 +64,7 @@ rules:
     resources: [flowschemas, prioritylevelconfigurations]
     verbs: ["get", "list", "watch"]
   - apiGroups: ["gateway.networking.k8s.io"]
-    resources: [backendtlspolicies, gatewayclasses, gateways, grpcroutes, httproutes, referencegrants]
+    resources: [backendtlspolicies, gatewayclasses, gateways, grpcroutes, httproutes, listenersets, referencegrants, tcproutes, tlsroutes, udproutes]
     verbs: ["get", "list", "watch"]
   - apiGroups: ["hub.traefik.io"]
     resources: [accesscontrolpolicies, aiservices, apiaccesses, apiauths, apibundles, apicatalogitems, apiplans, apiportalauths, apiportals, apiratelimits, apis, apiversions, managedapplications, managedsubscriptions]
