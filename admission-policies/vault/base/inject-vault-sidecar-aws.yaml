@@ -19,7 +19,7 @@ spec:
       expression: >-
         object.metadata.?annotations['vault.uw.systems/aws-credentials'].orValue('') == 'sts-http' ||
         object.metadata.?annotations['uw.systems/kyverno-inject-sidecar-request'].orValue('') == 'vault-sidecar-aws'
-    # Skip already-injected pods so re-invocation can't add a duplicate.
+    # Skip pods that already have a sidecar injected by any Vault policy.
     - name: not-already-injected
       expression: >-
         !object.spec.?initContainers.orValue([]).exists(c, c.?name.orValue('') == 'vault-credentials-agent-aws')
@@ -35,11 +35,8 @@ spec:
       expression: >-
         variables.vkac_env + "_aws_" + variables.pod_namespace + "_" + variables.pod_sa
 
-    # Fail-open is a pod-wide toggle (vault.uw.systems/credentials-inject-failure-policy: fail-open)
-    # that only decides whether the sidecar waits for credentials before the pod
-    # starts. It is honoured only for pods on the new annotation; old-annotation
-    # pods use the dedicated inject-vault-sidecar-aws-fail-open policy instead,
-    # which this policy never matches or overlaps with.
+    # Fail-open is a pod-wide toggle. It only decides whether the sidecar waits
+    # for profiles before the pod starts
     - name: fail_open
       expression: >-
         object.metadata.?annotations['vault.uw.systems/credentials-inject-failure-policy'].orValue('') == 'fail-open'
@@ -53,24 +50,33 @@ spec:
               annotations: { "uw.systems/kyverno-inject-sidecar-status": "injected" }
             },
             spec: Object.spec{
-              // Point existing initContainers at the credentials endpoint.
+              // The sidecar goes first so it starts before user init
+              // containers. fail-open pods skip the probe and
+              // therefore may start their init containers before profiles exist.
               initContainers: [
-                  // The sidecar goes first so it starts before user init containers.
                   Object.spec.initContainers{
                     name: "vault-credentials-agent-aws",
                     image: "quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.7",
+                    imagePullPolicy: "Always",
                     restartPolicy: "Always",
                     env: [
                       Object.spec.initContainers.env{ name: "VKCC_VAULT_ROLE", value: variables.vault_role },
                       Object.spec.initContainers.env{ name: "VKCC_LISTEN_ADDRESS", value: "127.0.0.1:8498" },
                       Object.spec.initContainers.env{ name: "VKCC_OPERATIONAL_ADDRESS", value: ":8499" },
+                      Object.spec.initContainers.env{ name: "VKCC_AWS_CREDENTIALS_DIR", value: "/etc/aws" },
+                      Object.spec.initContainers.env{ name: "VKCC_AWS_IMDS", value: "true" },
                       Object.spec.initContainers.env{ name: "VAULT_CAURL", value: "http://vault-ca-cert.sys-vault:8100" },
                       Object.spec.initContainers.env{ name: "VAULT_ADDR", value: "https://vault.sys-vault:8200" }
+                    ],
+                    volumeMounts: [
+                      Object.spec.initContainers.volumeMounts{
+                        name: "vault-aws-roles",
+                        mountPath: "/etc/aws"
+                      }
                     ],
                     ports: [
                       Object.spec.initContainers.ports{ name: "metrics", containerPort: 8499, protocol: "TCP" }
                     ],
-                    // startupProbe is optional, so fail-open pods get the container without it.
                     ?startupProbe: variables.fail_open ? optional.none() : optional.of(
                       Object.spec.initContainers.startupProbe{
                         httpGet: Object.spec.initContainers.startupProbe.httpGet{ path: "/__/ready", port: 8499 }
@@ -83,27 +89,59 @@ spec:
                   }
                 ] +
                 (has(object.spec.initContainers) ?
-                    object.spec.initContainers.filter(c, !c.name.startsWith("vault-credentials-agent")).map(c,
-                      Object.spec.initContainers{
-                        name: c.name,
-                        env: [Object.spec.initContainers.env{
-                          name: "AWS_CONTAINER_CREDENTIALS_FULL_URI",
-                          value: "http://127.0.0.1:8498/credentials"
-                        }]
-                      }
-                    ) : []),
+                  object.spec.initContainers.filter(c, !c.name.startsWith("vault-credentials-agent")).map(c,
+                    Object.spec.initContainers{
+                      name: c.name,
+                      env: [
+                        Object.spec.initContainers.env{
+                          name: "AWS_CONFIG_FILE",
+                          value: "/etc/aws/config"
+                        },
+                        Object.spec.initContainers.env{
+                          name: "AWS_SDK_LOAD_CONFIG",
+                          value: "1"
+                        }
+                      ],
+                      volumeMounts: [
+                        Object.spec.initContainers.volumeMounts{
+                          name: "vault-aws-roles",
+                          mountPath: "/etc/aws",
+                          readOnly: true
+                        }
+                      ]
+                    }
+                  ) : []),
 
-              // Point existing containers at the credentials endpoint too.
               containers: has(object.spec.containers) ?
                 object.spec.containers.map(c,
                   Object.spec.containers{
                     name: c.name,
-                    env: [Object.spec.containers.env{
-                      name: "AWS_CONTAINER_CREDENTIALS_FULL_URI",
-                      value: "http://127.0.0.1:8498/credentials"
-                    }]
+                    env: [
+                      Object.spec.containers.env{
+                        name: "AWS_CONFIG_FILE",
+                        value: "/etc/aws/config"
+                      },
+                      Object.spec.containers.env{
+                        name: "AWS_SDK_LOAD_CONFIG",
+                        value: "1"
+                      }
+                    ],
+                    volumeMounts: [
+                      Object.spec.containers.volumeMounts{
+                        name: "vault-aws-roles",
+                        mountPath: "/etc/aws",
+                        readOnly: true
+                      }
+                    ]
                   }
-                ) : []
+                ) : [],
+
+              volumes: [
+                Object.spec.volumes{
+                  name: "vault-aws-roles",
+                  emptyDir: Object.spec.volumes.emptyDir{ medium: "Memory" }
+                }
+              ]
             }
           }
 ---
