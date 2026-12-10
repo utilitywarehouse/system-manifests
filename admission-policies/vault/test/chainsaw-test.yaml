@@ -114,10 +114,10 @@ spec:
                       env:
                         - name: VKCC_VAULT_ROLE
                           value: (join('', ['test-env_aws_', $namespace, '_default']))
-                        - name: VKCC_OPERATIONAL_ADDRESS
-                          value: ":8499"
                         - name: VKCC_LISTEN_ADDRESS
                           value: "127.0.0.1:8498"
+                        - name: VKCC_OPERATIONAL_ADDRESS
+                          value: ":8499"
                         - name: VKCC_AWS_CREDENTIALS_DIR
                           value: "/etc/aws"
                         - name: VKCC_AWS_IMDS
@@ -128,9 +128,7 @@ spec:
                         - &vault-addr
                           name: VAULT_ADDR
                           value: "https://vault.sys-vault:8200"
-                      volumeMounts:
-                        - name: vault-aws-roles
-                          mountPath: /etc/aws
+                      (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
                       ports:
                         - name: metrics
                           containerPort: 8499
@@ -419,10 +417,10 @@ spec:
                     env:
                       - name: VKCC_VAULT_ROLE
                         value: (join('', ['test-env_aws_', $namespace, '_default']))
-                      - name: VKCC_OPERATIONAL_ADDRESS
-                        value: ":8499"
                       - name: VKCC_LISTEN_ADDRESS
                         value: "127.0.0.1:8498"
+                      - name: VKCC_OPERATIONAL_ADDRESS
+                        value: ":8499"
                       - name: VKCC_AWS_CREDENTIALS_DIR
                         value: "/etc/aws"
                       - name: VKCC_AWS_IMDS
@@ -431,9 +429,7 @@ spec:
                         value: "http://vault-ca-cert.sys-vault:8100"
                       - name: VAULT_ADDR
                         value: "https://vault.sys-vault:8200"
-                    volumeMounts:
-                      - name: vault-aws-roles
-                        mountPath: /etc/aws
+                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
                     ports:
                       - name: metrics
                         containerPort: 8499
@@ -478,10 +474,10 @@ spec:
                     env:
                       - name: VKCC_VAULT_ROLE
                         value: (join('', ['test-env_aws_', $namespace, '_default']))
-                      - name: VKCC_OPERATIONAL_ADDRESS
-                        value: ":8499"
                       - name: VKCC_LISTEN_ADDRESS
                         value: "127.0.0.1:8498"
+                      - name: VKCC_OPERATIONAL_ADDRESS
+                        value: ":8499"
                       - name: VKCC_AWS_CREDENTIALS_DIR
                         value: "/etc/aws"
                       - name: VKCC_AWS_IMDS
@@ -490,9 +486,7 @@ spec:
                         value: "http://vault-ca-cert.sys-vault:8100"
                       - name: VAULT_ADDR
                         value: "https://vault.sys-vault:8200"
-                    volumeMounts:
-                      - name: vault-aws-roles
-                        mountPath: /etc/aws
+                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
                     ports:
                       - name: metrics
                         containerPort: 8499
@@ -798,10 +792,10 @@ spec:
                     env:
                       - name: VKCC_VAULT_ROLE
                         value: (join('', ['test-env_aws_', $namespace, '_default']))
-                      - name: VKCC_OPERATIONAL_ADDRESS
-                        value: ":8499"
                       - name: VKCC_LISTEN_ADDRESS
                         value: "127.0.0.1:8498"
+                      - name: VKCC_OPERATIONAL_ADDRESS
+                        value: ":8499"
                       - name: VKCC_AWS_CREDENTIALS_DIR
                         value: "/etc/aws"
                       - name: VKCC_AWS_IMDS
@@ -810,9 +804,7 @@ spec:
                         value: "http://vault-ca-cert.sys-vault:8100"
                       - name: VAULT_ADDR
                         value: "https://vault.sys-vault:8200"
-                    volumeMounts:
-                      - name: vault-aws-roles
-                        mountPath: /etc/aws
+                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
                     ports:
                       - name: metrics
                         containerPort: 8499
