@@ -100,12 +100,10 @@ spec:
                 annotations:
                   uw.systems/kyverno-inject-sidecar-status: "injected"
               spec:
-                (length(volumes[?name=='vault-aws-roles' && emptyDir.medium=='Memory'])): 1
                 initContainers:
                   - name: vault-credentials-agent-aws
-                    <<: &aws-profile-agent-base
+                    <<: &aws-agent-base
                       image: quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.7
-                      imagePullPolicy: Always
                       restartPolicy: Always
                       startupProbe:
                         httpGet:
@@ -118,17 +116,12 @@ spec:
                           value: "127.0.0.1:8498"
                         - name: VKCC_OPERATIONAL_ADDRESS
                           value: ":8499"
-                        - name: VKCC_AWS_CREDENTIALS_DIR
-                          value: "/etc/aws"
-                        - name: VKCC_AWS_IMDS
-                          value: "true"
                         - &vault-caurl
                           name: VAULT_CAURL
                           value: "http://vault-ca-cert.sys-vault:8100"
                         - &vault-addr
                           name: VAULT_ADDR
                           value: "https://vault.sys-vault:8200"
-                      (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
                       ports:
                         - name: metrics
                           containerPort: 8499
@@ -142,7 +135,72 @@ spec:
                           memory: 100Mi
                 containers:
                   - name: app
-                    env: &app-aws-profile-env
+                    env: &app-aws-env
+                      - name: AWS_CONTAINER_CREDENTIALS_FULL_URI
+                        value: "http://127.0.0.1:8498/credentials"
+                  - name: backend
+                    env: *app-aws-env
+
+    - name: inject-vault-sidecar-aws-profile
+      try:
+        - assert:
+            timeout: 30s
+            resource:
+              apiVersion: v1
+              kind: Pod
+              metadata:
+                name: test-aws-sts-profile
+                annotations:
+                  uw.systems/kyverno-inject-sidecar-status: "injected"
+              spec:
+                (length(volumes[?name=='vault-aws-roles' && emptyDir.medium=='Memory'])): 1
+                initContainers:
+                  - name: vault-credentials-agent-aws
+                    image: quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.7
+                    imagePullPolicy: Always
+                    restartPolicy: Always
+                    startupProbe:
+                      httpGet:
+                        path: /__/ready
+                        port: 8499
+                    env:
+                      - name: VKCC_VAULT_ROLE
+                        value: (join('', ['test-env_aws_', $namespace, '_default']))
+                      - name: VKCC_LISTEN_ADDRESS
+                        value: "127.0.0.1:8498"
+                      - name: VKCC_OPERATIONAL_ADDRESS
+                        value: ":8499"
+                      - name: VKCC_AWS_CREDENTIALS_DIR
+                        value: "/etc/aws"
+                      - name: VKCC_AWS_IMDS
+                        value: "true"
+                      - name: VAULT_CAURL
+                        value: "http://vault-ca-cert.sys-vault:8100"
+                      - name: VAULT_ADDR
+                        value: "https://vault.sys-vault:8200"
+                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
+                    ports:
+                      - name: metrics
+                        containerPort: 8499
+                        protocol: TCP
+                    resources:
+                      requests:
+                        cpu: "0"
+                        memory: 25Mi
+                      limits:
+                        cpu: "1"
+                        memory: 100Mi
+                  - name: init
+                    env:
+                      - name: AWS_CONFIG_FILE
+                        value: "/etc/aws/config"
+                      - name: AWS_SDK_LOAD_CONFIG
+                        value: "1"
+                    (length(env[?name=='AWS_CONTAINER_CREDENTIALS_FULL_URI'])): 0
+                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
+                containers:
+                  - name: app
+                    env:
                       - name: AWS_CONFIG_FILE
                         value: "/etc/aws/config"
                       - name: AWS_SDK_LOAD_CONFIG
@@ -150,7 +208,11 @@ spec:
                     (length(env[?name=='AWS_CONTAINER_CREDENTIALS_FULL_URI'])): 0
                     (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
                   - name: backend
-                    env: *app-aws-profile-env
+                    env:
+                      - name: AWS_CONFIG_FILE
+                        value: "/etc/aws/config"
+                      - name: AWS_SDK_LOAD_CONFIG
+                        value: "1"
                     (length(env[?name=='AWS_CONTAINER_CREDENTIALS_FULL_URI'])): 0
                     (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
 
@@ -168,29 +230,7 @@ spec:
               spec:
                 initContainers:
                   - name: vault-credentials-agent-aws
-                    <<: &aws-agent-base
-                      image: quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.7
-                      restartPolicy: Always
-                      env:
-                        - name: VKCC_VAULT_ROLE
-                          value: (join('', ['test-env_aws_', $namespace, '_default']))
-                        - name: VKCC_LISTEN_ADDRESS
-                          value: "127.0.0.1:8498"
-                        - name: VKCC_OPERATIONAL_ADDRESS
-                          value: ":8499"
-                        - *vault-caurl
-                        - *vault-addr
-                      ports:
-                        - name: metrics
-                          containerPort: 8499
-                          protocol: TCP
-                      resources:
-                        requests:
-                          cpu: "0"
-                          memory: 25Mi
-                        limits:
-                          cpu: "1"
-                          memory: 100Mi
+                    <<: *aws-agent-base
                   - name: vault-credentials-agent-gcp
                     <<: &gcp-token-agent-base
                       image: quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.7
@@ -405,15 +445,9 @@ spec:
                   uw.systems/kyverno-inject-sidecar-status: "injected"
               spec:
                 (length(initContainers)): 2
-                (length(volumes[?name=='vault-aws-roles' && emptyDir.medium=='Memory'])): 1
                 (initContainers[?name=='vault-credentials-agent-aws']):
                   - image: quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.7
-                    imagePullPolicy: Always
                     restartPolicy: Always
-                    startupProbe:
-                      httpGet:
-                        path: /__/ready
-                        port: 8499
                     env:
                       - name: VKCC_VAULT_ROLE
                         value: (join('', ['test-env_aws_', $namespace, '_default']))
@@ -421,15 +455,10 @@ spec:
                         value: "127.0.0.1:8498"
                       - name: VKCC_OPERATIONAL_ADDRESS
                         value: ":8499"
-                      - name: VKCC_AWS_CREDENTIALS_DIR
-                        value: "/etc/aws"
-                      - name: VKCC_AWS_IMDS
-                        value: "true"
                       - name: VAULT_CAURL
                         value: "http://vault-ca-cert.sys-vault:8100"
                       - name: VAULT_ADDR
                         value: "https://vault.sys-vault:8200"
-                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
                     ports:
                       - name: metrics
                         containerPort: 8499
@@ -444,10 +473,7 @@ spec:
                 containers:
                   - name: app
                     (env[?name=='GITSYNC_PASSWORD_FILE'] | [0].value): "/etc/github/token"
-                    (env[?name=='AWS_CONFIG_FILE'] | [0].value): "/etc/aws/config"
-                    (env[?name=='AWS_SDK_LOAD_CONFIG'] | [0].value): "1"
-                    (length(env[?name=='AWS_CONTAINER_CREDENTIALS_FULL_URI'])): 0
-                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
+                    (env[?name=='AWS_CONTAINER_CREDENTIALS_FULL_URI'] | [0].value): "http://127.0.0.1:8498/credentials"
 
     - name: inject-vault-sidecar-aws-and-gcp-token
       try:
@@ -462,15 +488,9 @@ spec:
                   uw.systems/kyverno-inject-sidecar-status: "injected"
               spec:
                 (length(initContainers)): 2
-                (length(volumes[?name=='vault-aws-roles' && emptyDir.medium=='Memory'])): 1
                 (initContainers[?name=='vault-credentials-agent-aws']):
                   - image: quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.7
-                    imagePullPolicy: Always
                     restartPolicy: Always
-                    startupProbe:
-                      httpGet:
-                        path: /__/ready
-                        port: 8499
                     env:
                       - name: VKCC_VAULT_ROLE
                         value: (join('', ['test-env_aws_', $namespace, '_default']))
@@ -478,15 +498,10 @@ spec:
                         value: "127.0.0.1:8498"
                       - name: VKCC_OPERATIONAL_ADDRESS
                         value: ":8499"
-                      - name: VKCC_AWS_CREDENTIALS_DIR
-                        value: "/etc/aws"
-                      - name: VKCC_AWS_IMDS
-                        value: "true"
                       - name: VAULT_CAURL
                         value: "http://vault-ca-cert.sys-vault:8100"
                       - name: VAULT_ADDR
                         value: "https://vault.sys-vault:8200"
-                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
                     ports:
                       - name: metrics
                         containerPort: 8499
@@ -500,10 +515,7 @@ spec:
                         protocol: TCP
                 containers:
                   - name: app
-                    (env[?name=='AWS_CONFIG_FILE'] | [0].value): "/etc/aws/config"
-                    (env[?name=='AWS_SDK_LOAD_CONFIG'] | [0].value): "1"
-                    (length(env[?name=='AWS_CONTAINER_CREDENTIALS_FULL_URI'])): 0
-                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
+                    (env[?name=='AWS_CONTAINER_CREDENTIALS_FULL_URI'] | [0].value): "http://127.0.0.1:8498/credentials"
                     (env[?name=='GCE_METADATA_HOST'] | [0].value): "127.0.0.1:8198"
                     (env[?name=='GCE_METADATA_ROOT'] | [0].value): "127.0.0.1:8198"
 
@@ -700,10 +712,10 @@ spec:
               spec:
                 initContainers:
                   - name: vault-credentials-agent-aws
-                    <<: *aws-profile-agent-base
+                    <<: *aws-agent-base
                 containers:
                   - name: app
-                    env: *app-aws-profile-env
+                    env: *app-aws-env
 
     - name: inject-vault-sidecar-gcp-key-old
       try:
@@ -783,55 +795,6 @@ spec:
               metadata:
                 name: test-aws-fail-open
               spec:
-                (length(volumes[?name=='vault-aws-roles' && emptyDir.medium=='Memory'])): 1
-                initContainers:
-                  - name: vault-credentials-agent-aws
-                    image: quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.7
-                    imagePullPolicy: Always
-                    restartPolicy: Always
-                    env:
-                      - name: VKCC_VAULT_ROLE
-                        value: (join('', ['test-env_aws_', $namespace, '_default']))
-                      - name: VKCC_LISTEN_ADDRESS
-                        value: "127.0.0.1:8498"
-                      - name: VKCC_OPERATIONAL_ADDRESS
-                        value: ":8499"
-                      - name: VKCC_AWS_CREDENTIALS_DIR
-                        value: "/etc/aws"
-                      - name: VKCC_AWS_IMDS
-                        value: "true"
-                      - name: VAULT_CAURL
-                        value: "http://vault-ca-cert.sys-vault:8100"
-                      - name: VAULT_ADDR
-                        value: "https://vault.sys-vault:8200"
-                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
-                    ports:
-                      - name: metrics
-                        containerPort: 8499
-                        protocol: TCP
-                    resources:
-                      requests:
-                        cpu: "0"
-                        memory: 25Mi
-                      limits:
-                        cpu: "1"
-                        memory: 100Mi
-                    (startupProbe == null): true
-                containers:
-                  - name: app
-                    env: *app-aws-profile-env
-                    (length(volumeMounts[?name=='vault-aws-roles' && mountPath=='/etc/aws'])): 1
-
-    - name: inject-vault-sidecar-aws-gcp-fail-open
-      try:
-        - assert:
-            timeout: 30s
-            resource:
-              apiVersion: v1
-              kind: Pod
-              metadata:
-                name: test-aws-gcp-fail-open
-              spec:
                 initContainers:
                   - name: vault-credentials-agent-aws
                     <<: &aws-fail-open-base
@@ -858,6 +821,23 @@ spec:
                           cpu: "1"
                           memory: 100Mi
                       (startupProbe == null): true
+                containers:
+                  - name: app
+                    env: *app-aws-env
+
+    - name: inject-vault-sidecar-aws-gcp-fail-open
+      try:
+        - assert:
+            timeout: 30s
+            resource:
+              apiVersion: v1
+              kind: Pod
+              metadata:
+                name: test-aws-gcp-fail-open
+              spec:
+                initContainers:
+                  - name: vault-credentials-agent-aws
+                    <<: *aws-fail-open-base
                   - name: vault-credentials-agent-gcp
                     image: quay.io/utilitywarehouse/vault-kube-cloud-credentials:v0.10.7
                     restartPolicy: Always
@@ -956,9 +936,7 @@ spec:
                     <<: *aws-fail-open-base
                 containers:
                   - name: app
-                    env:
-                      - name: AWS_CONTAINER_CREDENTIALS_FULL_URI
-                        value: "http://127.0.0.1:8498/credentials"
+                    env: *app-aws-env
 
     - name: inject-vault-sidecar-gcp-token-fail-open-old
       try:

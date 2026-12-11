@@ -38,7 +38,8 @@ The plain capability policies (`aws`, `gcp-key`, `gcp-token`,
 
 | Capability                                      | Old annotation                                                                 | New annotation                                                                                                                     |
 | ----------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| AWS (sidecar, IMDS)                             | `uw.systems/kyverno-inject-sidecar-request: vault-sidecar-aws`                 | `vault.uw.systems/aws-credentials: "sts-http"`                                                                                     |
+| AWS (sidecar, HTTP)                             | `uw.systems/kyverno-inject-sidecar-request: vault-sidecar-aws`                 | `vault.uw.systems/aws-credentials: "sts-http"`                                                                                     |
+| AWS (sidecar, profiles)                         | _(none — net new)_                                                             | `vault.uw.systems/aws-credentials: "sts-profile"`                                                                                  |
 | AWS (fail-open)                                 | `uw.systems/kyverno-inject-sidecar-request: vault-sidecar-aws-fail-open`       | `vault.uw.systems/aws-credentials: "sts-http"` **+** `vault.uw.systems/credentials-inject-failure-policy: "fail-open"`             |
 | AWS init container (one-shot, credentials file) | `uw.systems/kyverno-inject-sidecar-request: vault-init-container-aws`          | `vault.uw.systems/aws-credentials: "sts-file"`                                                                                     |
 | GCP service account key                         | `uw.systems/kyverno-inject-sidecar-request: vault-sidecar-gcp-key`             | `vault.uw.systems/gcp-credentials: "key-file"`                                                                                     |
@@ -81,18 +82,19 @@ Notes:
   `gcp-service-account`, `gcp-token-scopes`, `default-sts-ttl`,
   `default-gcp-key-ttl`, etc.) are read by the vkcc operator to create the
   underlying Vault role or static account.
-- AWS `sts-http` (and the legacy `vault-sidecar-aws` annotation) now use IMDS
-  mode: the sidecar serves one loopback IMDS endpoint per role, writes a shared
-  config with one profile per role, and sets `AWS_CONFIG_FILE` and
+- `aws-credentials: "sts-profile"` is a separate, opt-in policy. It enables
+  IMDS mode, disables the credentials HTTP endpoint, writes a shared config
+  with one profile per role, and sets `AWS_CONFIG_FILE` and
   `AWS_SDK_LOAD_CONFIG=1` on the workload and init containers. The latter is
   required by AWS SDK for Go v1 to read the config file; other SDKs ignore it.
   SDKs use the `default` profile when `AWS_PROFILE` is unset; set it only to
-  choose another profile. It requires a VKCC image with IMDS support. The AWS
-  sidecar keeps `VKCC_LISTEN_ADDRESS=127.0.0.1:8498`, so it does not collide
-  with GCP's `8198/8199` endpoints when both sidecars are injected from separate
-  annotations. Its startup probe holds the following init containers until the
-  first profiles are ready; fail-open pods skip the probe and may start them
-  before profiles exist.
+  choose another profile. It requires a VKCC image with IMDS support. Its
+  startup probe holds the following init containers until the first profiles
+  are ready; fail-open pods skip the probe and may start them before profiles
+  exist.
+- Do not combine `sts-profile` with `uw.systems/kyverno-inject-sidecar-request`;
+  the legacy labels are handled by the existing policies and would inject a
+  second AWS sidecar.
 
 The `VKCC_VAULT_ROLE` value is built from the namespace, ServiceAccount and
 the cluster environment. The environment prefix (`dev`, `exp-1`, `prod`) comes
