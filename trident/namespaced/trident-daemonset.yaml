@@ -26,6 +26,7 @@ spec:
       containers:
       - name: trident-main
         securityContext:
+          readOnlyRootFilesystem: true
           privileged: true
           allowPrivilegeEscalation: true
           capabilities:
@@ -33,7 +34,7 @@ spec:
             - all
             add:
             - SYS_ADMIN
-        image: netapp/trident:25.06.0
+        image: docker.io/netapp/trident:26.10.1
         imagePullPolicy: IfNotPresent
         command:
         - /trident_orchestrator
@@ -53,9 +54,11 @@ spec:
         - "--https_rest"
         - "--https_port=17546"
         - "--enable_force_detach=false"
+        - "--enable_datalif_refresh=false"
         - "--iscsi_self_healing_interval=5m0s"
         - "--iscsi_self_healing_wait_time=7m0s"
         #- -debug
+        
         startupProbe:
           httpGet:
             path: /liveness
@@ -81,6 +84,10 @@ spec:
           timeoutSeconds: 5
           periodSeconds: 10
           initialDelaySeconds: 15
+        resources:
+          requests:
+            cpu: 10m
+            memory: 60Mi
         env:
         - name: KUBE_NODE_NAME
           valueFrom:
@@ -115,13 +122,19 @@ spec:
         - name: certs
           mountPath: /certs
           readOnly: true
-      - name: driver-registrar
-        image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.13.0
+      - name: node-driver-registrar
+        image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.17.0
         imagePullPolicy: IfNotPresent
+        securityContext:
+          readOnlyRootFilesystem: true
         args:
         - "--v=2"
         - "--csi-address=$(ADDRESS)"
         - "--kubelet-registration-path=$(REGISTRATION_PATH)"
+        resources:
+          requests:
+            cpu: 1m
+            memory: 10Mi
         env:
         - name: ADDRESS
           value: /plugin/csi.sock

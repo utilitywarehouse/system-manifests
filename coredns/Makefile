@@ -2,8 +2,8 @@
 .PHONY: get-upstream
 
 # https://github.com/kubernetes/kubernetes
-# 1.12.1
-COMMIT_REF=302a8505833e29db86812b25fdc25fc2167f84fe
+# 1.14.2
+COMMIT_REF=fc1726397e13fadd371b1aabd1b14c222908bfee
 
 get-upstream:
 	curl -Ls \

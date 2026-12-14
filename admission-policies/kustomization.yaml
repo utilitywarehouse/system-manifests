@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - services/base
+  - ingress/base
+  - certificates/base
+  - argocd/base
+  - pods/base
+  - namespaces/base
+  - workloads/base
+  - vault/base

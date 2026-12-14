@@ -1,14 +1,23 @@
+
+---
+
+---
+
+---
+
+---
+# Source: gha-runner-scale-set-controller/templates/serviceaccount.yaml
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: arc-gha-rs-controller
   namespace: sys-actions
   labels:
-    helm.sh/chart: gha-rs-controller-0.12.0
+    helm.sh/chart: gha-rs-controller-0.15.1
     app.kubernetes.io/name: gha-rs-controller
     app.kubernetes.io/namespace: sys-actions
     app.kubernetes.io/instance: arc
-    app.kubernetes.io/version: "0.12.0"
+    app.kubernetes.io/version: "0.15.1"
     app.kubernetes.io/part-of: gha-rs-controller
     app.kubernetes.io/managed-by: Helm
 ---
@@ -27,6 +36,7 @@ rules:
       - create
       - delete
       - get
+      - patch
   - apiGroups:
       - ""
     resources:
@@ -76,11 +86,11 @@ metadata:
   name: arc-gha-rs-controller
   namespace: sys-actions
   labels:
-    helm.sh/chart: gha-rs-controller-0.12.0
+    helm.sh/chart: gha-rs-controller-0.15.1
     app.kubernetes.io/name: gha-rs-controller
     app.kubernetes.io/namespace: sys-actions
     app.kubernetes.io/instance: arc
-    app.kubernetes.io/version: "0.12.0"
+    app.kubernetes.io/version: "0.15.1"
     app.kubernetes.io/part-of: gha-rs-controller
     app.kubernetes.io/managed-by: Helm
     actions.github.com/controller-service-account-namespace: sys-actions
@@ -99,7 +109,7 @@ spec:
       labels:
         app.kubernetes.io/part-of: gha-rs-controller
         app.kubernetes.io/component: controller-manager
-        app.kubernetes.io/version: 0.12.0
+        app.kubernetes.io/version: 0.15.1
         app.kubernetes.io/name: gha-rs-controller
         app.kubernetes.io/namespace: sys-actions
         app.kubernetes.io/instance: arc
@@ -107,22 +117,28 @@ spec:
       serviceAccountName: arc-gha-rs-controller
       containers:
         - name: manager
-          image: "ghcr.io/actions/gha-runner-scale-set-controller:0.12.0"
+          image: "ghcr.io/actions/gha-runner-scale-set-controller:0.15.1"
           imagePullPolicy: IfNotPresent
           args:
             - "--auto-scaling-runner-set-only"
             - "--log-level=debug"
             - "--log-format=text"
-            - "--runner-max-concurrent-reconciles=2"
-            - "--update-strategy=immediate"
-            - "--listener-metrics-addr=0"
-            - "--listener-metrics-endpoint="
-            - "--metrics-addr=0"
+            - "--autoscaling-runner-set-max-concurrent-reconciles=2"
+            - "--autoscaling-listener-max-concurrent-reconciles=2"
+            - "--ephemeral-runner-set-max-concurrent-reconciles=2"
+            - "--ephemeral-runner-max-concurrent-reconciles=4"
+            - "--listener-metrics-addr=:8080"
+            - "--listener-metrics-endpoint=/metrics"
+            - "--metrics-addr=:8080"
           command:
             - "/manager"
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+              name: metrics
           env:
             - name: CONTROLLER_MANAGER_CONTAINER_IMAGE
-              value: "ghcr.io/actions/gha-runner-scale-set-controller:0.12.0"
+              value: "ghcr.io/actions/gha-runner-scale-set-controller:0.15.1"
             - name: CONTROLLER_MANAGER_POD_NAMESPACE
               valueFrom:
                 fieldRef:
@@ -133,7 +149,7 @@ spec:
           volumeMounts:
             - mountPath: /tmp
               name: tmp
-      terminationGracePeriodSeconds: 10
+      terminationGracePeriodSeconds: 35
       volumes:
         - name: tmp
           emptyDir: {}

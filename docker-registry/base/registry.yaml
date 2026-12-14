@@ -82,7 +82,7 @@ spec:
               mountPath: /workdir/secret-config
       containers:
         - name: docker-registry
-          image: registry:2.8.3
+          image: registry:3.1.2
           resources:
             requests:
               cpu: 0m
@@ -92,7 +92,7 @@ spec:
               memory: 256Mi
           volumeMounts:
             - name: registry-config
-              mountPath: /etc/docker/registry/
+              mountPath: /etc/distribution/
               readOnly: true
             - name: registry-auth-cert
               mountPath: /etc/tls

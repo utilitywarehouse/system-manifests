@@ -1,1 +1,30 @@
 runnerScaleSetName: system-dev-merit
+
+# 15 across three dedicated nodes (45 volume slots); system-dev-merit-heavy adds up to 3
+maxRunners: 15
+
+listenerTemplate:
+  spec:
+    nodeSelector:
+      node.uw.systems/with-stepsecurity-harden-runner: "true"
+    tolerations:
+      - key: "node.uw.systems/with-stepsecurity-harden-runner"
+        effect: "NoSchedule"
+    containers:
+      - name: listener
+
+template:
+  spec:
+    nodeSelector:
+      node.uw.systems/with-stepsecurity-harden-runner: "true"
+    tolerations:
+      - key: "node.uw.systems/with-stepsecurity-harden-runner"
+        effect: "NoSchedule"
+    containers:
+      - name: runner
+        image: quay.io/utilitywarehouse/actions-runner:2.338.2-2
+        command: ["/home/runner/run.sh"]
+        env:
+          # Avoid forcing jobs to have a `container` section
+          - name: ACTIONS_RUNNER_REQUIRE_JOB_CONTAINER
+            value: "false"

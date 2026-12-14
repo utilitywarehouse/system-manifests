@@ -1,0 +1,117 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: selfsigned-cert
+  namespace: team-a
+spec:
+  dnsNames:
+    - "app.uw.systems"
+  issuerRef:
+    name: "selfsigned"
+    kind: ClusterIssuer
+  secretName: not-important
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: selfsigned-cert-non-uw
+  namespace: team-a
+spec:
+  dnsNames:
+    - "app.diff.systems"
+  issuerRef:
+    name: "selfsigned"
+    kind: ClusterIssuer
+  secretName: not-important
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: letsencrypt-cert
+  namespace: team-b
+spec:
+  dnsNames:
+    - "*.api.uw.systems"
+  issuerRef:
+    name: "letsencrypt"
+    kind: ClusterIssuer
+  secretName: not-important
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: letsencrypt-cert-approved
+  namespace: team-c # has an exception
+spec:
+  dnsNames:
+    - "*.one.team-c.uw.systems"
+  issuerRef:
+    name: "letsencrypt"
+    kind: ClusterIssuer
+  secretName: not-important
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: letsencrypt-cert-not-approved
+  namespace: team-c
+spec:
+  dnsNames:
+    - "*.two.team-c.uw.systems"
+  issuerRef:
+    name: "letsencrypt"
+    kind: ClusterIssuer
+  secretName: not-important
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: with-revision-history
+  namespace: team-a
+spec:
+  revisionHistoryLimit: 10
+  dnsNames:
+    - "app.uw.systems"
+  issuerRef:
+    name: "selfsigned"
+    kind: ClusterIssuer
+  secretName: not-important
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: without-revision-history
+  namespace: team-a
+spec:
+  dnsNames:
+    - "app.uw.systems"
+  issuerRef:
+    name: "selfsigned"
+    kind: ClusterIssuer
+  secretName: not-important
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: letsencrypt-cert-team-d-approved
+  namespace: team-d # has an exception
+spec:
+  dnsNames:
+    - "*.one.team-d.uw.systems"
+  issuerRef:
+    name: "letsencrypt"
+    kind: ClusterIssuer
+  secretName: not-important
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: letsencrypt-cert-team-d-not-approved
+  namespace: team-d
+spec:
+  dnsNames:
+    - "*.two.team-d.uw.systems"
+  issuerRef:
+    name: "letsencrypt"
+    kind: ClusterIssuer
+  secretName: not-important

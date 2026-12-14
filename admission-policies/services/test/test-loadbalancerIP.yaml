@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: test-loadbalancerip-not-set
+spec:
+  type: LoadBalancer
+  ports:
+    - name: dummy
+      port: 12345
+      protocol: TCP
+      targetPort: 12345
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: test-loadbalancerip-not-allowed
+spec:
+  type: LoadBalancer
+  loadBalancerIP: 1.1.1.1
+  ports:
+    - name: dummy
+      port: 30000
+      protocol: TCP
+      targetPort: 30000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: test-loadbalancerip-exception-allowed
+  namespace: default
+spec:
+  type: LoadBalancer
+  loadBalancerIP: 10.1.2.3
+  ports:
+    - name: dummy
+      port: 12345
+      protocol: TCP
+      targetPort: 12345

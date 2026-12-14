@@ -1,8 +1,27 @@
 sources:
   kubernetes_logs:
     type: kubernetes_logs
-    extra_namespace_label_selector: "name!=sys-falco"
     use_apiserver_cache: true
+    # This is the best place to filter out logs by namespace and/or pod name,
+    # since it avoids even reading the log files, thus saving iops, cpu, memory
+    # and kube API watches, compared to dropping them in a later `filter` transform
+    # or using the other filters in this source (`extra_field_selector`,
+    # `extra_label_selector` and `extra_namespace_label_selector`).
+    #
+    # Log dirs look like `/var/log/pods/kube-system_coredns-69fbfdd545-cm59c_<some_hash>`
+    exclude_paths_glob_patterns:
+      # Permanent excludes
+      - "/var/log/pods/sys-falco_*/**"
+
+      # Dynamic drop pattern, to quickly deal with misbehaving workloads that
+      # burn cpu processing and throttling them. Defaults to dropping nothing
+      # if the env var is unset.
+      #
+      # These are some example values for different use-cases:
+      # * exclude whole namespace (note the underscore at the end): `sys-falco_`
+      # * exclude pod name prefix in namespace: `sys-log_vector`
+      # * exclude pod name prefix cluster-wide: `*_cockroach`
+      - "/var/log/pods/${VECTOR_DROP_PATTERN:-none}*/**"
 
 transforms:
   drop_exclude:
@@ -38,15 +57,15 @@ transforms:
     key_field: "{{ limit_key }}"
     internal_metrics:
       emit_events_discarded_per_key: true
-    threshold: 100
-    window_secs: 10
+    threshold: 1000
+    window_secs: 100
 
 sinks:
   loki_kubernetes:
     inputs:
       - throttle
     type: loki
-    endpoint: http://loki.sys-log.svc.cluster.aws:3100
+    endpoint: http://loki-write.sys-log.svc.cluster.aws:3100
     path: /loki/api/v1/push
     encoding:
       codec: text

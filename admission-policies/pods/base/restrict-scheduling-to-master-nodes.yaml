@@ -1,0 +1,56 @@
+# Restrict scheduling to master nodes
+#
+# Scheduling non-system Pods to control plane nodes (which run kubelet) is often undesirable
+# because it takes away resources from the control plane components and can represent
+# a possible security threat vector. This policy prevents users from setting a toleration
+# in a Pod spec which allows running on control plane nodes
+# with the taint key `node-role.kubernetes.io/master` or `node-role.kubernetes.io/control-plane`.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: restrict-scheduling-to-master-nodes
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+  matchConditions:
+    - name: exclude-system-namespaces
+      expression: >-
+        !(
+          request.namespace == 'kube-system' ||
+          request.namespace.startsWith('sys-')
+        )
+  variables:
+    - name: podSpec
+      expression: >-
+        has(object.spec.template) ? object.spec.template.spec :
+        has(object.spec.jobTemplate) ? object.spec.jobTemplate.spec.template.spec :
+        object.spec
+
+  validations:
+    - message: Pods may not use tolerations which schedule on control plane nodes.
+      expression: >-
+        variables.podSpec.?tolerations.orValue([]).all(t,
+            t.?key.orValue('') != 'node-role.kubernetes.io/master' &&
+            t.?key.orValue('') != 'node-role.kubernetes.io/control-plane'
+          )
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: restrict-scheduling-to-master-nodes-binding
+spec:
+  policyName: restrict-scheduling-to-master-nodes
+  validationActions: ["Deny"]

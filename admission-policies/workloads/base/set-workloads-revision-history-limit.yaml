@@ -1,0 +1,49 @@
+# Set workload revision history limit
+#
+# Reduce old ReplicaSet retention on pod controllers to take pressure off
+# etcd, the API server watch and the Argo CD cache. Workloads whose manifest
+# sets revisionHistoryLimit are left alone; everything else is capped to 2.
+# "Set in the manifest" is read from the kubectl last-applied annotation,
+# which only client-side apply (kubectl, Argo CD's default) writes - objects
+# created server-side or by an operator carry no such record and are capped.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: set-workloads-revision-history-limit
+spec:
+  failurePolicy: Fail
+  reinvocationPolicy: Never
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets"]
+  matchConditions:
+    # revisionHistoryLimit is defaulted to 10 by the API server before the
+    # policy runs, so check the value rather than its presence.
+    - name: revision-history-is-default
+      expression: "object.spec.?revisionHistoryLimit.orValue(10) == 10"
+    # The last-applied annotation holds the manifest as written in Git, before
+    # defaulting. Only client-side apply writes it; SSA, helm and operators
+    # don't, so their objects are treated as unset and capped to 2.
+    - name: not-explicit-in-git
+      expression: >-
+        !object.metadata.?annotations[?'kubectl.kubernetes.io/last-applied-configuration']
+          .orValue('').contains('"revisionHistoryLimit":')
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: |
+          Object{
+            spec: Object.spec{
+              revisionHistoryLimit: 2
+            }
+          }
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: set-workloads-revision-history-limit-binding
+spec:
+  policyName: set-workloads-revision-history-limit
