@@ -20,6 +20,10 @@ spec:
     metadata:
       annotations:
         vault.uw.systems/aws-credentials: "sts-http"
+        # kafka-cluster-config is private. The injected sidecar writes a
+        # short-lived GitHub token to $GITSYNC_PASSWORD_FILE, which git-sync reads.
+        vault.uw.systems/github-credentials: "token-file"
+        github.uw.systems/permission-set: "uw_ro_k8s"
       labels:
         app: *app
     spec:
@@ -103,6 +107,9 @@ spec:
           env:
             - name: GITSYNC_REPO
               value: "https://github.com/utilitywarehouse/kafka-cluster-config.git"
+            # GitHub App installation tokens authenticate as x-access-token
+            - name: GITSYNC_USERNAME
+              value: x-access-token
             - name: GITSYNC_REF
               value: main
             - name: GITSYNC_PERIOD
