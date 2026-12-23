@@ -34,7 +34,7 @@ spec:
             - all
             add:
             - SYS_ADMIN
-        image: docker.io/netapp/trident:26.10.1
+        image: docker.io/netapp/trident:26.10.2
         imagePullPolicy: IfNotPresent
         command:
         - /trident_orchestrator
@@ -123,7 +123,7 @@ spec:
           mountPath: /certs
           readOnly: true
       - name: node-driver-registrar
-        image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.17.0
+        image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.18.0
         imagePullPolicy: IfNotPresent
         securityContext:
           readOnlyRootFilesystem: true
