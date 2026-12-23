@@ -20,49 +20,11 @@ spec:
     metadata:
       annotations:
         vault.uw.systems/aws-credentials: "sts-http"
-        # kafka-cluster-config is private. The injected sidecar writes a
-        # short-lived GitHub token to $GITSYNC_PASSWORD_FILE, which git-sync reads.
-        vault.uw.systems/github-credentials: "token-file"
-        github.uw.systems/permission-set: "uw_ro_k8s"
       labels:
         app: *app
     spec:
       serviceAccountName: msk-admin-client
       containers:
-        # container used for executing terraform commands on the MSK cluster
-        - name: tf-kafka-config
-          image: hashicorp/terraform
-          imagePullPolicy: IfNotPresent
-          command: [ "/bin/sh", "-c", "--" ]
-          # using trap + wait commands to exit the pod process when we get a SIGTERM or SIGINT
-          # explanation: the reception of a signal for which a trap has been set will cause the wait builtin to return immediately
-          args: [ "trap : TERM INT; sleep infinity & wait"]
-          env:
-            - name: REPO_ROOT
-              value: /uwgh/kafka-cluster-config/
-            - name: ENV
-              # can be dev or prod
-              value: dev
-            - name: KAFKA_CLIENT_KEY
-              value: /certs/tls.key
-            - name: KAFKA_CLIENT_CERT
-              value: /certs/tls.crt
-
-          volumeMounts:
-            - name: git-sync
-              mountPath: /uwgh
-            - name: tf-scripts
-              mountPath: /scripts
-            - name: kafka-client-cert
-              mountPath: /certs
-              readOnly: true
-          resources:
-            requests:
-              cpu: "0"
-              memory: "0"
-            limits:
-              cpu: "4"
-              memory: 4Gi
         # container used for executing kafka client commands on the MSK cluster
         - name: kafka-client
           image: registry.uw.systems/bitnami/kafka:4.1.1-debian-12-r7
@@ -100,42 +62,6 @@ spec:
               memory: 4Gi
 
       initContainers:
-        #  Configure git-sync as a proper k8s sidecar container (https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/) for the kafka-cluster-config repo
-        - name: git-sync
-          image: registry.k8s.io/git-sync/git-sync
-          restartPolicy: Always
-          env:
-            - name: GITSYNC_REPO
-              value: "https://github.com/utilitywarehouse/kafka-cluster-config.git"
-            # GitHub App installation tokens authenticate as x-access-token
-            - name: GITSYNC_USERNAME
-              value: x-access-token
-            - name: GITSYNC_REF
-              value: main
-            - name: GITSYNC_PERIOD
-              value: "10s"
-            - name: GITSYNC_ROOT
-              value: /uwgh
-            - name: GITSYNC_LINK
-              value: kafka-cluster-config
-            - name: GITSYNC_MAX_FAILURES
-              value: "5"
-            - name: GITSYNC_ONE_TIME
-              value: "false"
-          # run as root to be able to overwrite any changes done in the tf container
-          securityContext:
-            runAsUser: 0
-            runAsGroup: 0
-          volumeMounts:
-            - name: git-sync
-              mountPath: /uwgh
-          resources:
-            requests:
-              cpu: 10m
-              memory: 50Mi
-            limits:
-              cpu: 100m
-              memory: 500Mi
         #  we need to inject the jks password that is used for the keystore in the certificate, in the kafka command config. Using envsubst for this.
         - name: render-kafka-config
           image: alpine
@@ -162,10 +88,6 @@ spec:
         - name: kafka-client-cert
           secret:
             secretName: msk-admin-client-cert
-        - name: tf-scripts
-          configMap:
-            name: msk-admin-tf-client-scripts
-            defaultMode: 0555
         - name: kafka-scripts
           configMap:
             name: msk-admin-kafka-client-scripts
