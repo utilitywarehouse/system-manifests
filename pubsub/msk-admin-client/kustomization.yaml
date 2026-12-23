@@ -7,9 +7,6 @@ resources:
   - statefulset.yaml
 
 configMapGenerator:
-  - name: msk-admin-tf-client-scripts
-    files:
-      - tf.sh=scripts/tf.sh
   - name: msk-admin-kafka-client-scripts
     files:
       - kafka-commands-aliases.sh=scripts/kafka-commands-aliases.sh
